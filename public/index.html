@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Port Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ── Semantic color tokens ──────────────────────────── */
+    :root {
+      --bg:          #09090f;
+      --surface:     #121220;
+      --surface-hi:  #1c1c2e;
+      --border:      rgba(255,255,255,0.07);
+      --border-hi:   rgba(99,102,241,0.45);
+      --text:        #e8e8f0;
+      --text-2:      #7a7d8c;
+      --text-3:      #38394a;
+      --accent:      #6366f1;
+      --accent-dim:  rgba(99,102,241,0.12);
+      --green:       #10b981;
+      --green-dim:   rgba(16,185,129,0.12);
+      --amber:       #f59e0b;
+      --amber-dim:   rgba(245,158,11,0.12);
+      --red:         #ef4444;
+      --red-dim:     rgba(239,68,68,0.12);
+      --cyan:        #22d3ee;
+      --cyan-dim:    rgba(34,211,238,0.1);
+      --violet:      #a78bfa;
+      --violet-dim:  rgba(167,139,250,0.12);
+      --radius:      14px;
+      --tr:          200ms cubic-bezier(0.16,1,0.3,1);
+      --shadow-card: 0 2px 16px rgba(0,0,0,0.35);
+      --shadow-hover:0 8px 28px rgba(99,102,241,0.16);
+    }
+    [data-theme="light"] {
+      --bg:          #f0f2f8;
+      --surface:     #ffffff;
+      --surface-hi:  #f4f6fb;
+      --border:      #dde2ec;
+      --border-hi:   rgba(79,70,229,0.45);
+      --text:        #0d1117;
+      --text-2:      #5a6070;
+      --text-3:      #adb3bf;
+      --accent:      #4f46e5;
+      --accent-dim:  rgba(79,70,229,0.08);
+      --green:       #059669;
+      --green-dim:   rgba(5,150,105,0.1);
+      --amber:       #d97706;
+      --amber-dim:   rgba(217,119,6,0.1);
+      --red:         #dc2626;
+      --red-dim:     rgba(220,38,38,0.08);
+      --cyan:        #0891b2;
+      --cyan-dim:    rgba(8,145,178,0.08);
+      --violet:      #7c3aed;
+      --violet-dim:  rgba(124,58,237,0.08);
+      --shadow-card: 0 2px 12px rgba(0,0,0,0.07);
+      --shadow-hover:0 6px 20px rgba(79,70,229,0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      transition: background var(--tr), color var(--tr);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Card ───────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      transition: border-color var(--tr), box-shadow var(--tr), transform var(--tr), opacity var(--tr);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .card-online { cursor: default; }
+    .card-online:hover {
+      border-color: var(--border-hi);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .card-offline { opacity: 0.48; }
+
+    /* ── Port number ────────────────────────────────────── */
+    .port-num {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .port-col-lo   { color: #f87171; }  /* < 3000 */
+    .port-col-mid  { color: var(--green); }  /* 3000–4999 */
+    .port-col-hi   { color: var(--cyan); }   /* 5000–8999 */
+    .port-col-vhi  { color: var(--violet); } /* ≥9000 */
+    .port-col-off  { color: var(--text-3); }
+
+    /* ── Badge ──────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.63rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge-local   { background: var(--green-dim);  color: var(--green);  border-color: rgba(16,185,129,0.22); }
+    .badge-all     { background: var(--amber-dim);  color: var(--amber);  border-color: rgba(245,158,11,0.22); }
+    .badge-other   { background: var(--accent-dim); color: var(--accent); border-color: rgba(99,102,241,0.22); }
+    .badge-offline { background: var(--surface-hi); color: var(--text-3); border-color: var(--border); }
+    .badge-listen  { background: var(--green-dim);  color: var(--green);  border-color: rgba(16,185,129,0.22); }
+
+    /* label source */
+    .src-std  { background: var(--surface-hi); color: var(--text-2); border-color: var(--border); }
+    .src-user { background: var(--violet-dim); color: var(--violet); border-color: rgba(167,139,250,0.25); }
+    .src-obs  { background: var(--cyan-dim);   color: var(--cyan);   border-color: rgba(34,211,238,0.2); }
+
+    /* HTTP probe */
+    .badge-probe-ok   { background: var(--green-dim); color: var(--green);  border-color: rgba(16,185,129,0.22); }
+    .badge-probe-warn { background: var(--amber-dim); color: var(--amber);  border-color: rgba(245,158,11,0.22); }
+    .badge-probe-err  { background: var(--red-dim);   color: var(--red);    border-color: rgba(239,68,68,0.22); }
+    .badge-probe-none { background: var(--surface-hi);color: var(--text-3); border-color: var(--border); }
+    .badge-probe-wait { background: var(--surface-hi);color: var(--text-3); border-color: var(--border); animation: fade-pulse 1.2s ease-in-out infinite; }
+
+    /* proc type badge */
+    .proc-node   { background: rgba(16,185,129,0.1);  color: #34d399; border-color: rgba(16,185,129,0.25); }
+    .proc-py     { background: rgba(59,130,246,0.1);  color: #60a5fa; border-color: rgba(59,130,246,0.25); }
+    .proc-java   { background: rgba(249,115,22,0.1);  color: #fb923c; border-color: rgba(249,115,22,0.25); }
+    .proc-dock   { background: var(--cyan-dim);        color: var(--cyan); border-color: rgba(34,211,238,0.25); }
+    .proc-elec   { background: rgba(236,72,153,0.1);  color: #f472b6; border-color: rgba(236,72,153,0.25); }
+    .proc-gen    { background: var(--surface-hi);      color: var(--text-2); border-color: var(--border); }
+
+    /* ── Docker block ───────────────────────────────────── */
+    .docker-block {
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .docker-block .container-name {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .docker-block .meta { font-size: 0.72rem; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .docker-block .meta span { display: flex; align-items: center; gap: 3px; }
+
+    /* ── Cmdline ─────────────────────────────────────────── */
+    .cmdline {
+      font-size: 0.7rem;
+      color: var(--text-3);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Note area ──────────────────────────────────────── */
+    .note-wrap { margin-top: 8px; }
+    .note-text {
+      font-size: 0.75rem;
+      color: var(--text-2);
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      transition: background var(--tr), border-color var(--tr), color var(--tr);
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.5;
+    }
+    .note-text:hover { background: var(--accent-dim); border-color: var(--border-hi); color: var(--text); }
+    .note-empty {
+      font-size: 0.72rem;
+      color: var(--text-3);
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color var(--tr), color var(--tr), background var(--tr);
+    }
+    .note-empty:hover { border-color: var(--border-hi); color: var(--text-2); background: var(--accent-dim); }
+    .note-input {
+      width: 100%;
+      background: var(--surface-hi);
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      padding: 6px 9px;
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-dim);
+      transition: border-color var(--tr);
+    }
+    .note-hint { font-size: 0.62rem; color: var(--text-3); margin-top: 3px; padding: 0 2px; }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+    /* ── Header controls ────────────────────────────────── */
+    .pill { display: flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface); }
+    .pill-btn {
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-2);
+      background: transparent;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      transition: background var(--tr), color var(--tr);
+    }
+    .pill-btn.on { background: var(--accent); color: #fff; }
+    .pill-btn:hover:not(.on) { color: var(--text); background: var(--accent-dim); }
+
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      gap: 6px;
+      transition: background var(--tr), border-color var(--tr), color var(--tr);
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--accent-dim); border-color: var(--border-hi); color: var(--accent); }
+    .icon-btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .icon-btn.primary:hover { background: #4f46e5; border-color: transparent; color: #fff; }
+
+    /* ── Count badge ─────────────────────────────────────── */
+    .count-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(99,102,241,0.2);
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Status dot ─────────────────────────────────────── */
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-on  { background: var(--green); animation: dot-pulse 2s ease-in-out infinite; }
+    .dot-off { background: var(--text-3); }
+
+    /* ── Skeleton ────────────────────────────────────────── */
+    .skel {
+      border-radius: var(--radius);
+      height: 180px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-hi) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.6s infinite;
+    }
+
+    /* ── Progress bar ────────────────────────────────────── */
+    #pbar-wrap { height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+    #pbar       { height: 100%; background: var(--accent); border-radius: 1px; }
+
+    /* ── Legend row ──────────────────────────────────────── */
+    .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.68rem; color: var(--text-3); }
+    .legend-sep { color: var(--border); }
+
+    /* ── Checkbox ─────────────────────────────────────────── */
+    .sys-cb { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+    /* ── Animations ──────────────────────────────────────── */
+    .card-in { animation: card-enter 280ms cubic-bezier(0.16,1,0.3,1) both; }
+    @keyframes card-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    @keyframes dot-pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+    @keyframes fade-pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-in, .skel, .dot-on, .badge-probe-wait { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="p-5 md:p-6">
+
+<!-- ── Header ─────────────────────────────────────────────────────── -->
+<div class="max-w-7xl mx-auto mb-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+
+    <!-- Title -->
+    <div>
+      <h1 style="font-size:1.35rem;font-weight:700;letter-spacing:-0.025em;color:var(--text)">Port Dashboard</h1>
+      <p style="font-size:0.72rem;color:var(--text-3);margin-top:2px">本機服務 port 狀態監控</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- View mode -->
+      <div class="pill">
+        <button class="pill-btn" id="btn-online" onclick="setMode('online')">Online only</button>
+        <button class="pill-btn" id="btn-all"    onclick="setMode('all')">全部已知</button>
+      </div>
+
+      <!-- System toggle -->
+      <label class="icon-btn" style="gap:6px;cursor:pointer">
+        <input id="cb-sys" type="checkbox" class="sys-cb" />
+        <span>系統 ports</span>
+      </label>
+
+      <!-- Count -->
+      <span class="count-badge" id="count">…</span>
+
+      <!-- Theme toggle -->
+      <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="切換 Dark/Light">
+        <span id="theme-icon"></span>
+      </button>
+
+      <!-- Refresh -->
+      <button class="icon-btn primary" id="refresh-btn" onclick="fetchPorts()">
+        重新整理
+      </button>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend-row mt-3">
+    <span class="badge src-std">std</span><span>業界 default port</span>
+    <span class="legend-sep">·</span>
+    <span class="badge src-user">user</span><span>你的設定</span>
+    <span class="legend-sep">·</span>
+    <span class="badge src-obs">observed</span><span>lsof 推測</span>
+    <span class="legend-sep">·</span>
+    <span class="badge" style="background:var(--cyan-dim);color:var(--cyan);border-color:rgba(34,211,238,0.2)">🐳 docker</span><span>container 自動偵測</span>
+  </div>
+</div>
+
+<!-- ── Progress bar ───────────────────────────────────────────────── -->
+<div class="max-w-7xl mx-auto mb-5">
+  <div id="pbar-wrap"><div id="pbar" style="width:100%"></div></div>
+  <p style="font-size:0.68rem;color:var(--text-3);text-align:right;margin-top:4px" id="ts">載入中…</p>
+</div>
+
+<!-- ── Grid ──────────────────────────────────────────────────────── -->
+<div id="grid" class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+  <!-- skeleton placeholders on first load -->
+  <div class="skel card-in" style="animation-delay:0ms"></div>
+  <div class="skel card-in" style="animation-delay:40ms"></div>
+  <div class="skel card-in" style="animation-delay:80ms"></div>
+  <div class="skel card-in" style="animation-delay:120ms"></div>
+</div>
+
+<div id="empty" class="hidden max-w-7xl mx-auto text-center py-24" style="color:var(--text-3)">
+  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px;opacity:.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <p style="font-size:.95rem">沒有偵測到服務</p>
+</div>
+
+<script>
+// ── SVG icon library ──────────────────────────────────────────────
+const I = {
+  sun:     `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+  moon:    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  lock:    `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  globe:   `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  pencil:  `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  plus:    `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
+  docker:  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12.5c.1-1.2-.4-2.4-1.4-3.1-.9-.6-2-.8-3-.5-.2-.7-.7-1.3-1.3-1.7-.7-.4-1.5-.5-2.3-.3-.3-.7-.9-1.2-1.6-1.4-.7-.2-1.5-.1-2.1.3-.5-.6-1.3-1-2.1-.9-.8 0-1.5.4-2 1-.5-.4-1.1-.6-1.8-.5-.6.1-1.2.4-1.6.9C2.2 7.7 2 9 2.5 10.1c-.6.5-1 1.3-1 2.1 0 .8.3 1.5.9 2 .5.5 1.2.8 2 .8h15.2c.7 0 1.3-.3 1.8-.7.4-.5.7-1 .6-1.8z"/><path d="M7 13v-3h3v3"/><path d="M11 13v-3h3v3"/><path d="M15 13v-3h2"/></svg>`,
+  server:  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>`,
+  terminal:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>`,
+  power:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`,
+};
+
+document.getElementById('refresh-btn').innerHTML = I.refresh + ' 重新整理';
+document.getElementById('theme-icon').innerHTML = I.moon;
+
+// ── Theme ─────────────────────────────────────────────────────────
+function getTheme() {
+  return localStorage.getItem('theme') ||
+    (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+}
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById('theme-icon').innerHTML = t === 'dark' ? I.moon : I.sun;
+  localStorage.setItem('theme', t);
+}
+function toggleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}
+applyTheme(getTheme());
+
+// ── Helpers ───────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function portColor(port, online) {
+  if (!online) return 'port-col-off';
+  if (port < 3000) return 'port-col-lo';
+  if (port < 5000) return 'port-col-mid';
+  if (port < 9000) return 'port-col-hi';
+  return 'port-col-vhi';
+}
+
+function addrBadge(addr) {
+  if (!addr) return `<span class="badge badge-offline">—</span>`;
+  const local = addr === '127.0.0.1' || addr === '::1';
+  const all   = addr === '*' || addr === '0.0.0.0';
+  if (local) return `<span class="badge badge-local">${I.lock} localhost</span>`;
+  if (all)   return `<span class="badge badge-all">${I.globe} all ifaces</span>`;
+  return `<span class="badge badge-other">${I.globe} ${esc(addr)}</span>`;
+}
+
+function srcClass(src) {
+  if (src === 'user')     return 'src-user';
+  if (src === 'observed') return 'src-obs';
+  return 'src-std';
+}
+
+function procBadge(command) {
+  if (!command) return '';
+  const c = command.toLowerCase();
+  let cls = 'proc-gen', label = command.slice(0,8);
+  if (c.startsWith('node'))      { cls = 'proc-node'; label = 'Node'; }
+  else if (c.startsWith('python'))   { cls = 'proc-py';   label = 'Python'; }
+  else if (c.startsWith('java'))     { cls = 'proc-java';  label = 'Java'; }
+  else if (c === 'com.docke')        { cls = 'proc-dock';  label = 'Docker'; }
+  else if (c.startsWith('electron')) { cls = 'proc-elec';  label = 'Electron'; }
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// ── Docker block ──────────────────────────────────────────────────
+function dockerBlock(d) {
+  if (!d) return '';
+  return `
+    <div class="docker-block mt-3">
+      <div class="container-name">${I.docker} ${esc(d.name)}</div>
+      <div class="meta">
+        <span style="color:var(--text-2)">${esc(d.image)}</span>
+        <span style="color:var(--text-3)">→ :${esc(d.internalPort)}</span>
+        <span style="color:var(--green);font-size:.68rem">${esc(d.status)}</span>
+      </div>
+    </div>`;
+}
+
+// ── Cmdline ───────────────────────────────────────────────────────
+function cmdlineEl(c) {
+  if (!c) return '';
+  return `<div class="cmdline mt-1">${I.terminal} <span style="color:var(--text-3)">${esc(c)}</span></div>`;
+}
+
+// ── Note block ────────────────────────────────────────────────────
+function noteBlock(port, note) {
+  if (note) {
+    return `<div class="note-wrap" id="nw-${port}" data-note="${esc(note)}">
+      <div class="note-text" onclick="startEdit(${port})" title="點擊編輯">
+        ${I.pencil}<span>${esc(note)}</span>
+      </div>
+    </div>`;
+  }
+  return `<div class="note-wrap" id="nw-${port}" data-note="">
+    <div class="note-empty" onclick="startEdit(${port})">
+      ${I.plus}<span>新增備註</span>
+    </div>
+  </div>`;
+}
+
+function startEdit(port) {
+  const wrap = document.getElementById(`nw-${port}`);
+  if (!wrap) return;
+  const cur = wrap.dataset.note ?? '';
+  wrap.innerHTML = `
+    <input class="note-input" id="ni-${port}" value="${esc(cur)}"
+      placeholder="輸入備註（Enter 儲存，Esc 取消）"
+      onblur="saveNote(${port})"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()} if(event.key==='Escape'){const w=document.getElementById('nw-${port}');w.dataset.note=w._prev??'';refreshNote(${port},w.dataset.note)}" />
+    <div class="note-hint">Enter 儲存・Esc 取消</div>`;
+  const inp = document.getElementById(`ni-${port}`);
+  if (inp) { wrap._prev = cur; inp.focus(); inp.select(); }
+}
+
+async function saveNote(port) {
+  const inp  = document.getElementById(`ni-${port}`);
+  if (!inp) return;
+  const note = inp.value.trim();
+  await fetch('/api/note', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ port, note }),
+  });
+  refreshNote(port, note);
+}
+
+function refreshNote(port, note) {
+  const wrap = document.getElementById(`nw-${port}`);
+  if (!wrap) return;
+  wrap.dataset.note = note;
+  if (note) {
+    wrap.innerHTML = `<div class="note-text" onclick="startEdit(${port})" title="點擊編輯">${I.pencil}<span>${esc(note)}</span></div>`;
+  } else {
+    wrap.innerHTML = `<div class="note-empty" onclick="startEdit(${port})">${I.plus}<span>新增備註</span></div>`;
+  }
+}
+
+// ── HTTP probe ────────────────────────────────────────────────────
+async function runProbe(port) {
+  const el = document.getElementById(`probe-${port}`);
+  if (!el) return;
+  try {
+    const d = await fetch(`/api/probe/${port}`).then(r => r.json());
+    if (d.status === 'closed' || d.status === 'error') {
+      el.className = 'badge badge-probe-none'; el.textContent = 'no HTTP';
+    } else if (d.status === 'timeout') {
+      el.className = 'badge badge-probe-none'; el.textContent = 'timeout';
+    } else if (d.status >= 200 && d.status < 400) {
+      el.className = 'badge badge-probe-ok';
+      el.textContent = `HTTP ${d.status}`;
+      const tt = [d.title && `"${d.title}"`, d.poweredBy].filter(Boolean).join(' · ');
+      if (tt) el.title = tt;
+    } else {
+      el.className = 'badge badge-probe-warn'; el.textContent = `HTTP ${d.status}`;
+    }
+  } catch { el.className = 'badge badge-probe-none'; el.textContent = '?'; }
+}
+
+// ── Card renderer ─────────────────────────────────────────────────
+function renderOnline(p, idx) {
+  const delay = Math.min(idx * 35, 280);
+  return `
+  <div class="card card-online card-in" style="animation-delay:${delay}ms">
+    <!-- Header row -->
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        ${procBadge(p.command)}
+      </div>
+      ${addrBadge(p.addr)}
+    </div>
+
+    <!-- Port number -->
+    <div class="port-num ${portColor(p.port, true)}">:${p.port}</div>
+
+    <!-- Process name -->
+    <div style="font-size:.82rem;font-weight:500;color:var(--text-2);margin-top:5px;truncate">${esc(p.command)}</div>
+
+    <!-- Enrichment -->
+    ${p.docker ? dockerBlock(p.docker) : cmdlineEl(p.cmdline)}
+
+    <!-- Label badge -->
+    ${p.label ? `<div style="margin-top:8px"><span class="badge ${srcClass(p.labelSource)}">${esc(p.label)}</span></div>` : ''}
+
+    <!-- Note -->
+    ${noteBlock(p.port, p.userNote)}
+
+    <hr class="divider" />
+
+    <!-- Footer -->
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:.68rem;color:var(--text-3);font-variant-numeric:tabular-nums">PID ${p.pid}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="badge badge-probe-wait probe-loading" id="probe-${p.port}">…</span>
+        <span class="badge badge-listen"><span class="dot dot-on"></span>LISTEN</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderOffline(p, idx) {
+  const delay = Math.min(idx * 35, 280);
+  return `
+  <div class="card card-offline card-in" style="animation-delay:${delay}ms">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">
+      <span style="color:var(--text-3)">${I.power}</span>
+      <span class="badge badge-offline">offline</span>
+    </div>
+
+    <div class="port-num ${portColor(p.port, false)}">:${p.port}</div>
+    <div style="font-size:.82rem;color:var(--text-3);margin-top:5px">—</div>
+
+    ${p.label ? `<div style="margin-top:8px"><span class="badge ${srcClass(p.labelSource)}">${esc(p.label)}</span></div>` : ''}
+    ${noteBlock(p.port, p.userNote)}
+
+    <hr class="divider" />
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:.68rem;color:var(--text-3)">未啟動</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:.68rem;color:var(--text-3)">
+        <span class="dot dot-off"></span>OFFLINE
+      </span>
+    </div>
+  </div>`;
+}
+
+// ── Progress bar ──────────────────────────────────────────────────
+function resetBar() {
+  const b = document.getElementById('pbar');
+  b.style.transition = 'none'; b.style.width = '100%';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    b.style.transition = 'width 30s linear'; b.style.width = '0%';
+  }));
+}
+
+// ── View mode ─────────────────────────────────────────────────────
+let viewMode = 'online';
+function setMode(m) {
+  viewMode = m;
+  document.getElementById('btn-online').className = 'pill-btn' + (m === 'online' ? ' on' : '');
+  document.getElementById('btn-all').className    = 'pill-btn' + (m === 'all'    ? ' on' : '');
+  fetchPorts();
+}
+
+// ── Main fetch ────────────────────────────────────────────────────
+let autoTimer = null;
+async function fetchPorts() {
+  const sys = document.getElementById('cb-sys').checked ? '1' : '0';
+  const off = viewMode === 'all' ? '1' : '0';
+  const ports = await fetch(`/api/ports?showSystem=${sys}&showOffline=${off}`).then(r => r.json());
+
+  const online  = ports.filter(p => p.online).length;
+  const offline = ports.length - online;
+
+  document.getElementById('count').textContent =
+    viewMode === 'all' ? `${online} online · ${offline} offline` : `${online} online`;
+
+  const grid  = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+
+  if (!ports.length) {
+    grid.innerHTML = ''; empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    grid.innerHTML = ports.map((p, i) =>
+      p.online ? renderOnline(p, i) : renderOffline(p, i)
+    ).join('');
+
+    // restore note dataset
+    for (const p of ports) {
+      const w = document.getElementById(`nw-${p.port}`);
+      if (w) w.dataset.note = p.userNote ?? '';
+    }
+
+    // async HTTP probes
+    for (const p of ports.filter(p => p.online)) runProbe(p.port);
+  }
+
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(fetchPorts, 30000);
+  resetBar();
+
+  const now = new Date();
+  document.getElementById('ts').textContent =
+    `上次更新：${now.toLocaleTimeString('zh-TW')} · 30 秒後自動更新`;
+}
+
+document.getElementById('cb-sys').addEventListener('change', fetchPorts);
+setMode('online');
+</script>
+</body>
+</html>
